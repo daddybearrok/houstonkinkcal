@@ -1,0 +1,39 @@
+# Secrets and local session state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+fb_state.json
+*storage_state*.json
+*storage-state*.json
+playwright-state/
+browser-profile/
+# Python runtimes and local collector data
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+ics_out/
+ics_debug/
+logs/
+*.log
+# Local backups, exports, and claim evidence
+backups/
+private-data/
+claim-evidence/
+*.dump
+*.sql.gz
+# JS/build state
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+coverage/
+.DS_Store

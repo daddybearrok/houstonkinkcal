@@ -1,0 +1,25 @@
+# Security, privacy and governance baseline
+
+Public event details/organization/venue information only. No attendee lists, profile collection, social comments or reactions; no visitor birthdates. Non-explicit, authorized promotional imagery. Privacy policy, terms, listing standards and reporting policy must be written and reviewed before launch. No legal compliance certification is implied.
+
+## Threats and controls
+| Threat | Control / review |
+|---|---|
+| Credential compromise | Email+password only; modern memory-hard hash (Argon2id or equivalent), verified emails, reset tokens single-use/expiring, optional MFA (recommend to admins, not required), safe recovery, session revocation, secure HTTP-only SameSite cookies, CSRF and origin validation, rate limits, neutral enumeration-resistant responses. |
+| Cross-community / organization edits | Server-side RBAC on every route, API, bulk update, media and query. Enforce organization/team membership scopes, least privilege. Test every forbidden role/resource combination. |
+| Anonymous token exposure | Separate high-entropy feed and management tokens; hashed/digested at rest; revoke/rotate, optional verified recovery or linking. Avoid URL capture across hosting logs, analytics, error reports, caching and referrers. Audit provider path logging behavior before release. Use POST/secure session for management after token exchange. Avoid linking tokens in public HTML. Only private/no-store responses for tokenized endpoint; rate limit invalid token attempts. |
+| Private user-data leakage | No public user profiles. Email required, optional display name; aggregate-only organization metrics, small-cell suppression. Exclude private routes/feeds from crawlers; robots rules are not authorization. No advertising trackers, functional cookies only. |
+| External-source SSRF / malicious content | Authorize source URLs, allow appropriate HTTPS only, block internal/private and local IP destinations, resolve and revalidate redirects/DNS, bounded time/size, no embedded credentials; parse strict media/ICS and escape text, URL scheme validation, CSP. Keep private logs/screenshots limited. |
+| Uploaded media and claim evidence | Accept validated image formats, size limits, re-encode strip metadata, check permission and attribution, reject explicit content, enforce private evidence access. Evidence deleted 90 days after resolution, record decision plus redacted history. |
+| Remote worker misuse | Typed commands with validated IDs, scoped roles and least-privilege worker DB grants, outbound-only TLS, authenticated local session never uploaded. Disable/cancel unauthorized sources. Worker DB role must not read user, subscription, or claim/evidence tables. |
+| Destructive changes / data loss | Transactional reconciliation, source snapshots, field overrides, permission gates, before/after audit with redactions, restricted permanent deletion, archive defaults, separate migration role. Restore/replay rehearsal. |
+| Abuse and spam | Verified public submissions and rate limiting, server-side spam challenge; public reports moderated. Deduplicate notifications, high-volume protection; optional announcements only to opted-in verified users. |
+| Infrastructure leakage | Public Git repository: ignore .env, local profiles/cookies, token files, SQLite, logs, snapshots and dumps. Secret scanner and fixture discipline; isolated environments and per-purpose DB credentials; encrypt backup with separate key. |
+
+Roles: super admin, community admin, moderator, collector operator, organization administrator/editor, registered user, anonymous visitor. Exact permission matrix to be approved before implementation. Optional MFA for all; protect high-impact actions with reauthentication and audit.
+
+## Retention
+Canonical valid public event history and redacted administrative audit retained indefinitely; default calendar shows upcoming/current. Anonymous subscription remains until deletion or revocation. Sanitized source payload expires after 90 days; claim evidence expires 90 days after resolution. Account deletion must remove identifying data, anonymize necessary history, revoke sessions and recoveries; clarify whether linked subscriptions are deleted or transferred to anonymous ownership before action. Backups rotate according to R7-15; restore must reapply verified deletion decisions where appropriate. Incident response: immediately alert administrators, preserve minimal forensic evidence, revoke compromised credentials, assess and notify affected users when appropriate. Keep recipient/notification record private.
+
+## Launch privacy controls
+No private event collection. Content governance must be aligned with provider terms, organizer permission, removal workflows and public ages. Private evidence is not a public upload bucket. Use privacy-focused first-party aggregates; never reveal individual subscriptions or filters. Review legal/privacy obligations with appropriate counsel as necessary before publishing policies; do not claim compliance merely because documentation exists.
