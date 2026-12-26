@@ -46,4 +46,14 @@ Migration 0002 establishes the NOLOGIN reader and worker role groups; the reader
 - Preview landing page returned HTTP 200, linked to the existing calendar, and included noindex. `robots.txt` disallowed indexing. No source/event imports or new public functionality were released. The readiness check is not a full integration, security, recurrence, or collector acceptance test.
 - During verification, identified that the liveness payload used the old "not-configured" marker even when database readiness passed. Updated it to "not-checked" and added a regression test to distinguish liveness from readiness.
 
-- After the liveness correction, all 12 local tests, TypeScript checks and the optimized Next.js build passed. A new protected Preview deployment is required to verify the corrected payload.
+- After the liveness correction, all 12 local tests, TypeScript checks and the optimized Next.js build passed. The corrected protected Preview returned HTTP 200 for both liveness (database not-checked) and readiness; CI passed for that revision.
+
+## Working calendar slice — 2026-12-26
+
+Coverage: R2-01, R2-03/04/06/08/10/13/14/15 and R5-01/02/03/04 (quick view only), R5-17 (dark-first), R5-18 (partial). These are development evidence, not full acceptance.
+
+- Migration 0003 (`8c1941b7273b55c6ee3bef14303ecb898f9e88ebdb4b018417b7a23818a91725`) created the security-barrier public event projection. Ran the reviewed migration body and ledger insert atomically after verifying the previous two exact digests and an empty development catalog. No raw table permissions were granted.
+- Inserted the separate, non-migration fictional demo fixture. A first manual paste with an extra draft column was rejected atomically; the corrected fixture succeeded. Verified five stored events, four published projection rows, zero collection sources, zero draft leakage; catalog login can select the view but cannot select raw events or update the view.
+- 17/17 local tests passed, including spring DST wall-clock recurrence, RDATE/EXDATE, occurrence cancellation and rescheduling, date-only multi-day overlap, range validation, draft exclusion and read-only access. TypeScript and optimized Next.js build passed after resolving the RRule package's ESM/CJS interoperability.
+- The calendar UI provides week, day, month, 30-day upcoming list; search, organization (including co-host), category, interest, venue and date filters; a keyboard-dismissable detail dialog; current-time scroll; Central time and clear synthetic fixture notice. The data endpoint returns bounded ranges from Neon, not raw event records.
+- Scope limitations: common DAILY/WEEKLY/MONTHLY/YEARLY recurrence rules with IANA zones only; high-frequency rules or malformed recurrence values are flagged for review. This does not implement full ICS import/export, arbitrary VTIMEZONE definitions, recurrence series changes, publication workflow, persistent event pages, organization directory, subscriptions, accounts or Mac collector synchronization. No public launch or actual public events yet.

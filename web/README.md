@@ -1,6 +1,6 @@
 # HKC web — development only
 
-This is a minimal Next.js/TypeScript development foundation. It serves a non-indexable preview with a link to the existing live calendar. No real events, authentication, worker commands, analytics, personal subscriptions, secrets, or production data are connected.
+This is a Next.js/TypeScript development calendar. It serves a non-indexable preview with a link to the existing live calendar. The protected Preview uses a dedicated read-only Neon connection and fictional sample events; no live sources, accounts, worker commands, analytics, or subscriptions are connected.
 
 Prerequisite: Node.js 20.9+ (tested with Node 24). From web/:
 
@@ -20,4 +20,10 @@ Use separate scoped pooled and direct migration connections for Neon after provi
 
 `/api/health` is web-process liveness, not a database check. `/api/ready` returns a generic 503 unless a specifically configured pooled `hkc_catalog_login` can read the public Houston projection and passes its privilege checks. The endpoint never falls back to `DATABASE_URL` or a direct/migration connection, never includes credentials, and is available only in protected development deployments until the release review. No live database connection is required for tests or build.
 
-For migrations, read `../database/README.md`; no database migration is executed by build, deployment, or CI. Authentication, authorization, email delivery, worker grants and public event views remain separate reviewable milestones.
+For migrations, read `../database/README.md`; no database migration is executed by build, deployment, or CI. Authentication, authorization, email delivery, worker grants and subscriptions remain separate reviewable milestones.
+
+## Working calendar preview
+
+The calendar queries `/api/events?start=<ISO instant>&end=<ISO instant>` for the visible range (maximum 93 days). Migration 0003 exposes only published events through a read-only projection. Use `database/fixtures/calendar-demo.sql` only against a confirmed empty disposable development database; do not run it during deploy or against production.
+
+Week (default), day, month and 30-day upcoming views use explicit America/Chicago display time. Organization, category, interest and venue filters apply to the selected date range; a selected value is preserved when the range changes. Common recurring events retain local wall time, and canceled or moved instances use their recurrence identity. `rdates` and `exdates` are arrays of ISO or basic ICS date/time strings in the series' value basis. Override schedule start/end must both be ISO instants for timed events or exclusive ISO dates for all-day events. Unsupported high-frequency patterns and malformed series are counted as needing review, not silently shifted. Full ICS ingestion and serialization remain upcoming.

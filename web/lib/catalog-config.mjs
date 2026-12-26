@@ -24,6 +24,7 @@ export const catalogReadySql = `
           AND pg_has_role(current_user, oid, 'MEMBER')
         )
         AND NOT has_schema_privilege(current_user,'hkc','CREATE')
+        AND has_table_privilege(current_user,'hkc.public_calendar_events','SELECT')
         AND NOT EXISTS (
           SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
           WHERE n.nspname='hkc' AND c.relkind IN ('r','p')
