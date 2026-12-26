@@ -5,3 +5,6 @@
 - Initial repository and local collector review completed.
 - Development foundation documentation isolated from legacy Pages assets.
 - No production deployment, provisioning, or release.
+- Development branch created from the unchanged legacy baseline.
+- Added a non-indexable Next.js preview and first catalog migration on an isolated feature branch.
+- Six disposable PostgreSQL-compatible catalog tests passed; TypeScript, optimized build and local HTTP smoke checks passed. Neon, deployment, authorization and full calendar regression tests remain pending.
