@@ -10,6 +10,11 @@ import type { DatesSetArg, EventClickArg, EventInput } from '@fullcalendar/core'
 import { DateTime } from 'luxon';
 
 type Option={slug:string;name:string};
+type Profile=Option & {description:string;color:string|null;verified:boolean;iconUrl:string|null;links:{label:string;url:string}[]};
+function OrgIcon({profile,name}:{profile?:Profile;name:string}) {
+  const [failed,setFailed]=useState(false);
+  return <span className="org-icon" aria-hidden="true">{profile?.iconUrl&&!failed?<img src={profile.iconUrl} alt="" referrerPolicy="no-referrer" onError={()=>setFailed(true)}/>:name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}</span>;
+}
 type Details={
   slug:string;title:string;description:string;host:Option & {color?:string;verified?:boolean};cohosts:Option[];
   categories:Option[];interests:Option[];venue:(Option & {address?:string})|null;location:string|null;
@@ -57,15 +62,35 @@ export default function Calendar() {
   const [omitted,setOmitted]=useState(0);
   const [retry,setRetry]=useState(0);
   const [selected,setSelected]=useState<Selection|null>(null);
+  const [selectedOrg,setSelectedOrg]=useState<Option|null>(null);
+  const [profiles,setProfiles]=useState<Profile[]>([]);
+  const [orgError,setOrgError]=useState('');
+  const [orgLoading,setOrgLoading]=useState(true);
+  const [orgSearch,setOrgSearch]=useState('');
+  const [orgRetry,setOrgRetry]=useState(0);
+  useEffect(()=>{
+    const controller=new AbortController();
+    setOrgLoading(true);setOrgError('');
+    fetch('/api/organizations',{signal:controller.signal,cache:'no-store'})
+      .then(async r=>{const body=await r.json();if(!r.ok)throw Error(body.error||'Directory unavailable');return body;})
+      .then(body=>{if(!controller.signal.aborted)setProfiles(body.organizations);})
+      .catch(e=>{if(!controller.signal.aborted)setOrgError(e instanceof Error?e.message:'Directory unavailable');})
+      .finally(()=>{if(!controller.signal.aborted)setOrgLoading(false);});
+    return()=>controller.abort();
+  },[orgRetry]);
+  const profileBySlug=useMemo(()=>new Map(profiles.map(o=>[o.slug,o])),[profiles]);
+  const currentOrg=selectedOrg?profileBySlug.get(selectedOrg.slug):undefined;
+  const scrollHour=Math.max(0,DateTime.now().setZone(zone).hour-1);
+  const scrollTime=String(scrollHour).padStart(2,'0')+':00:00';
   const patch=<K extends keyof Filters>(key:K,value:Filters[K])=>setFilters(old=>({...old,[key]:value}));
   const datesSet=(arg:DatesSetArg)=>{
     setRange(old=>old?.start===arg.startStr&&old.end===arg.endStr?old:{start:arg.startStr,end:arg.endStr});
     setTitle(arg.view.title);setView(arg.view.type);
-    const current=calendar.current?.getApi().getDate();
+    const current=arg.view.calendar.getDate();
     if(current)setDate(DateTime.fromJSDate(current,{zone}).toISODate()??'');
     if(arg.view.type.startsWith('timeGrid')) {
-      const scroll=Math.max(0,DateTime.now().setZone(zone).hour-1);
-      calendar.current?.getApi().scrollToTime(String(scroll).padStart(2,'0')+':00:00');
+      // Wait until the new view's scrollable grid is mounted.
+      requestAnimationFrame(()=>arg.view.calendar.scrollToTime(scrollTime));
     }
   };
   useEffect(()=>{
@@ -88,11 +113,11 @@ export default function Calendar() {
     return()=>controller.abort();
   },[range,retry]);
   const facets=useMemo(()=>({
-    organizations:unique(events.flatMap(e=>[props(e).host,...props(e).cohosts])),
+    organizations:unique([...profiles,...events.flatMap(e=>[props(e).host,...props(e).cohosts])]),
     categories:unique(events.flatMap(e=>props(e).categories)),
     interests:unique(events.flatMap(e=>props(e).interests)),
     venues:unique(events.flatMap(e=>props(e).venue?[props(e).venue!]:[]))
-  }),[events]);
+  }),[events,profiles]);
   const filtered=useMemo(()=>{
     const search=filters.search.trim().toLowerCase();
     return events.filter(e=>{
@@ -106,10 +131,26 @@ export default function Calendar() {
     arg.jsEvent.preventDefault();lastFocus.current=document.activeElement as HTMLElement;
     setSelected({details:arg.event.extendedProps as Details,startStr:arg.event.startStr,endStr:arg.event.endStr,allDay:arg.event.allDay});
   };
-  useEffect(()=>{if(selected&&!dialog.current?.open)dialog.current?.showModal();},[selected]);
-  function close(){dialog.current?.close();setSelected(null);lastFocus.current?.focus();}
+  useEffect(()=>{
+    if(selected||selectedOrg) {
+      if(!dialog.current?.open)dialog.current?.showModal();
+      dialog.current?.querySelector<HTMLButtonElement>('[data-dialog-close]')?.focus();
+    }
+  },[selected,selectedOrg]);
+  function close(){dialog.current?.close();setSelected(null);setSelectedOrg(null);lastFocus.current?.focus();}
+  function openOrg(org:Option,fromEvent=false){
+    if(!fromEvent)lastFocus.current=document.activeElement as HTMLElement;
+    setSelected(null);setSelectedOrg(org);
+  }
+  function hostPill(org:Option, color?:string) {
+    const profile=profileBySlug.get(org.slug);
+    const tint=profile?.color||color||'#d4f36b';
+    return <button type="button" className="host-pill" style={{borderColor:tint,boxShadow:'0 0 14px '+tint+'35'}} onClick={()=>openOrg(org,true)} aria-label={'View organization: '+org.name}>
+      <OrgIcon key={profile?.iconUrl||org.slug} profile={profile} name={org.name}/><span>{org.name}</span><span aria-hidden="true">↗</span>
+    </button>;
+  }
   const p=selected?.details;
-  return <section className="calendar-section" aria-label="Houston event calendar">
+  return <section id="calendar-start" className="calendar-section" aria-label="Houston event calendar">
     <div className="filter-bar">
       <label className="filter-field filter-search"><span>Search events</span><input type="search" value={filters.search} onChange={e=>patch('search',e.target.value)} placeholder="Event, organization, or venue"/></label>
       <SelectFilter label="Organizations" options={facets.organizations} value={filters.organization} onChange={v=>patch('organization',v)}/>
@@ -137,19 +178,19 @@ export default function Calendar() {
       {!loading&&!error&&filtered.length===0&&<p className="empty">No events match this date range and filters.</p>}
       <FullCalendar ref={calendar} plugins={[dayGridPlugin,timeGridPlugin,listPlugin,luxonPlugin]}
         initialView="timeGridWeek" timeZone={zone} headerToolbar={false}
-        firstDay={0} height="auto" nowIndicator slotMinTime="00:00:00" slotMaxTime="24:00:00"
-        scrollTime="08:00:00" scrollTimeReset={false} eventTimeFormat={{hour:'numeric',minute:'2-digit',meridiem:'short'}}
+        firstDay={0} height={view.startsWith('timeGrid')?610:'auto'} nowIndicator slotMinTime="00:00:00" slotMaxTime="24:00:00"
+        scrollTime={scrollTime} scrollTimeReset={true} eventTimeFormat={{hour:'numeric',minute:'2-digit',meridiem:'short'}}
         events={filtered} datesSet={datesSet} eventClick={onEventClick} dayMaxEvents={3}
         eventDisplay="block" allDaySlot eventInteractive={true} stickyHeaderDates
-        views={{timeGrid:{height:'min(68dvh, 850px)'},listUpcoming:{type:'list',duration:{days:30},dateAlignment:'day',noEventsContent:'No upcoming events in this period.'}}}
+        views={{listUpcoming:{type:'list',duration:{days:30},dateAlignment:'day',noEventsContent:'No upcoming events in this period.'}}}
       />
     </div>
-    <dialog ref={dialog} className="event-dialog" aria-labelledby="event-title" onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===dialog.current)close();}}>
+    <dialog ref={dialog} className="event-dialog" aria-labelledby={selectedOrg?"org-title":"event-title"} onCancel={e=>{e.preventDefault();close();}} onClick={e=>{if(e.target===dialog.current)close();}}>
       {p&&selected&&<div className="event-content">
-        <div className="event-upper"><span className="chip">{p.status==='cancelled'?'Cancelled':p.recurring?'Recurring event':'Event'}</span><button type="button" aria-label="Close event details" onClick={close} className="control">✕</button></div>
+        <div className="event-upper"><span className="chip">{p.status==='cancelled'?'Cancelled':p.recurring?'Recurring event':'Event'}</span><button type="button" aria-label="Close event details" data-dialog-close onClick={close} className="control">✕</button></div>
         <h2 id="event-title">{p.title}</h2><p className="event-time">{datesText(selected)}</p>
-        <p className="event-host"><span className="host-dot" style={{background:p.host.color||'#d4f36b'}}/>{p.host.name}{p.host.verified?' · Verified':''}</p>
-        {p.cohosts.length>0&&<p className="muted">Co-hosts: {p.cohosts.map(h=>h.name).join(', ')}</p>}
+        <div className="host-block"><span className="muted">Host organization</span>{hostPill(p.host,p.host.color)}{p.host.verified&&<span className="muted">Verified organization</span>}</div>
+        {p.cohosts.length>0&&<div className="host-block"><span className="muted">Co-hosts</span><div className="event-tags">{p.cohosts.map(h=><span key={h.slug}>{hostPill(h)}</span>)}</div></div>}
         {(p.venue||p.location)&&<p><strong>{p.venue?.name||p.location}</strong>{p.venue?.address&&<span className="block muted">{p.venue.address}</span>}</p>}
         {p.description&&<p className="event-description">{p.description}</p>}
         <div className="event-tags">{[...p.categories,...p.interests].map((o,i)=><span className="chip" key={o.slug+'-'+i}>{o.name}</span>)}</div>
@@ -157,6 +198,19 @@ export default function Calendar() {
         {p.ageRestriction&&<p>Age restriction: {p.ageRestriction}</p>}
         <div className="event-actions">{p.originalUrl&&<a className="secondary" href={p.originalUrl} target="_blank" rel="noreferrer">Original listing ↗</a>}{p.registrationUrl&&<a className="primary" href={p.registrationUrl} target="_blank" rel="noreferrer">Register ↗</a>}</div>
       </div>}
+      {selectedOrg&&<div className="event-content org-content">
+        <div className="event-upper"><span className="chip">Organization</span><button type="button" aria-label="Close organization details" data-dialog-close onClick={close} className="control">✕</button></div>
+        <div className="org-heading"><OrgIcon key={currentOrg?.iconUrl||selectedOrg.slug} profile={currentOrg} name={selectedOrg.name}/><div><h2 id="org-title">{selectedOrg.name}</h2>{currentOrg?.verified&&<span className="muted">Verified organization</span>}</div></div>
+        {currentOrg?.description&&<p className="event-description">{currentOrg.description}</p>}
+        {orgLoading?<p className="muted">Loading organization details…</p>:!currentOrg?<p className="muted">Organization details are not available yet.</p>:currentOrg.links.length===0?<p className="muted">No website or social links listed.</p>:<div className="linktree">{currentOrg.links.map((link,i)=><a href={link.url} key={link.url+'-'+i} target="_blank" rel="noopener noreferrer"><span><strong>{link.label}</strong><small>{new URL(link.url).hostname}</small></span><span aria-hidden="true">↗</span></a>)}</div>}
+        {orgError&&<button type="button" className="control" onClick={()=>setOrgRetry(n=>n+1)}>Retry organization directory</button>}
+        <button type="button" className="control org-filter" onClick={()=>{patch('organization',selectedOrg.slug);close();document.getElementById('calendar-start')?.scrollIntoView({behavior:'smooth'});}}>View this organization's events</button>
+      </div>}
     </dialog>
+    <section id="organizations" className="org-directory" aria-labelledby="org-directory-title">
+      <div className="directory-heading"><div><h2 id="org-directory-title">Organizations</h2><p className="muted">Explore the groups and hosts in this calendar.</p></div><label className="filter-field"><span>Search organizations</span><input type="search" value={orgSearch} onChange={e=>setOrgSearch(e.target.value)} placeholder="Organization name"/></label></div>
+      {orgLoading?<p className="muted">Loading organization directory…</p>:orgError?<p role="status" className="error">{orgError} <button className="control" onClick={()=>setOrgRetry(n=>n+1)}>Retry</button></p>:<div className="org-cards">{profiles.filter(o=>(o.name+' '+o.description).toLowerCase().includes(orgSearch.trim().toLowerCase())).map(o=><button type="button" key={o.slug} className="org-card" onClick={()=>openOrg(o)} style={{borderTopColor:o.color||'#d4f36b'}}><OrgIcon key={o.iconUrl||o.slug} profile={o} name={o.name}/><span><strong>{o.name}</strong><small>{o.description||'View organization details'}</small></span><span aria-hidden="true">↗</span></button>)}</div>}
+      {!orgLoading&&!orgError&&profiles.filter(o=>(o.name+' '+o.description).toLowerCase().includes(orgSearch.trim().toLowerCase())).length===0&&<p className="muted">No organizations match your search.</p>}
+    </section>
   </section>;
 }

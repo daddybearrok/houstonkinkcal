@@ -12,10 +12,10 @@ async function withDb(fn){
 }
 
 test('versioned migrations are contiguous, transactional, and never reapplied',()=>withDb(async db=>{
-  assert.deepEqual(await applyPending(db,migrations),['0001','0002','0003']);
+  assert.deepEqual(await applyPending(db,migrations),['0001','0002','0003','0004']);
   assert.deepEqual(await applyPending(db,migrations),[]);
   const records=await ledgerRows(db);
-  assert.equal(records.length,3);
+  assert.equal(records.length,4);
   assert.equal(records[0].sha256,verifiedBaselineSha);
   assert.equal(records[1].method,'runner');
   assert.throws(()=>validateHistory(migrations,[{...records[0],sha256:'0'.repeat(64)}]),/differs/);
@@ -45,15 +45,15 @@ test('manually applied initial migration is never automatically baselined',()=>w
   await assert.rejects(()=>baselineVerifiedInitial(db,migrations,'incorrect'),/attestation/);
   await baselineVerifiedInitial(db,migrations,verifiedBaselineSha);
   assert.equal((await ledgerRows(db))[0].method,'verified_baseline');
-  assert.deepEqual(await applyPending(db,migrations),['0002','0003']);
+  assert.deepEqual(await applyPending(db,migrations),['0002','0003','0004']);
 }));
 
 test('failed migration rolls back its partial DDL and ledger entry',()=>withDb(async db=>{
   await applyPending(db,migrations);
-  const bad={version:'0004',file:'0004_failure.sql',sha:'f'.repeat(64),body:'CREATE TABLE hkc.rollback_test(id int); SELECT missing_identifier;'};
+  const bad={version:'0005',file:'0005_failure.sql',sha:'f'.repeat(64),body:'CREATE TABLE hkc.rollback_test(id int); SELECT missing_identifier;'};
   await assert.rejects(()=>applyPending(db,[...migrations,bad]));
   assert.equal((await db.query("SELECT to_regclass('hkc.rollback_test') IS NULL AS absent")).rows[0].absent,true);
-  assert.equal((await ledgerRows(db)).length,3);
+  assert.equal((await ledgerRows(db)).length,4);
 }));
 
 test('runtime refuses broad or unconfirmed connections and accepts only its scoped pooled login',()=>{

@@ -1,6 +1,7 @@
 // Calendar occurrences are calculated in the series' wall-clock timezone, then
 // converted to instants. Date-only events keep their exclusive calendar dates.
 import { DateTime } from 'luxon';
+import { safePublicUrl } from './public-links.mjs';
 import * as rr from 'rrule';
 // Node exposes the CJS build under default; Next bundles the ESM named export.
 const rrulestr = rr.rrulestr ?? Reflect.get(rr,'default')?.rrulestr;
@@ -25,7 +26,6 @@ export function calendarRange(start,end) {
   if(b<=a || b.diff(a,'days').days>MAX_RANGE_DAYS) throw Error('Calendar range is invalid');
   return {start:a,end:b,startInstant:toIso(a),endInstant:toIso(b),startDate:a.toISODate(),endDate:b.toISODate()};
 }
-function safeLink(s) { try {const u=new URL(s);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:null;} catch {return null;} }
 function toOutput(row, start, end, allDay, key, exception) {
   const status=row.event_status==='cancelled'?'cancelled':exception?.status??row.event_status;
   const title=typeof exception?.title==='string'?exception.title:row.title;
@@ -39,7 +39,7 @@ function toOutput(row, start, end, allDay, key, exception) {
       slug:row.slug, title, description:typeof exception?.description==='string'?exception.description:row.description,
       host, cohosts:row.cohosts??[], venue:row.venue??null, categories:row.categories??[], interests:row.interests??[],
       location:typeof exception?.location==='string'?exception.location:row.location_text,
-      status, originalUrl:safeLink(row.original_url), registrationUrl:safeLink(row.registration_url),
+      status, originalUrl:safePublicUrl(row.original_url), registrationUrl:safePublicUrl(row.registration_url),
       ageRestriction:row.age_restriction, admission:row.admission_kind, price:row.admission_price, currency:row.admission_currency,
       recurring:Boolean(row.rrule||(row.rdates?.length)), recurrenceKey:key
     }

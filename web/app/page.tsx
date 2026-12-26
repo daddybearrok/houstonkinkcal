@@ -7,7 +7,7 @@ export default function Home() {
     <main className="shell">
       <header className="site-header">
         <a href="/" className="wordmark" aria-label="HKC home">HKC<span>.</span></a>
-        <div className="header-actions"><span className="environment">Development preview</span><a className="legacy-link" href={legacyUrl}>Live calendar ↗</a></div>
+        <div className="header-actions"><span className="environment">Development preview</span><a className="directory-link" href="#organizations">Organizations</a><a className="legacy-link" href={legacyUrl}>Subscribe Now ↗</a></div>
       </header>
       <section className="hero" aria-labelledby="hero-title">
         <p className="eyebrow">Houston · Central time</p>
@@ -16,7 +16,7 @@ export default function Home() {
       </section>
       <aside className="demo-banner"><strong>Development preview</strong> — Sample events are fictional. The current public calendar and subscriptions remain on the original site.</aside>
       <Calendar/>
-      <footer>Houston Kink Calendar <span>·</span> Community event discovery and subscriptions</footer>
+      <footer>Houston Kink Calendar <span>·</span> <a href={legacyUrl+"online_view.html"}>Original live calendar</a></footer>
     </main>
   );
 }
