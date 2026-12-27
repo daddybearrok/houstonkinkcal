@@ -1,0 +1,4 @@
+# New isolated venv only if the existing legacy venv is unavailable.
+# Playwright version matches the supplied collector's known installation.
+playwright==1.58.0
+requests>=2.31.0,<3
