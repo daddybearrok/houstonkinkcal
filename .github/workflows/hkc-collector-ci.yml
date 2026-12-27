@@ -1,0 +1,23 @@
+name: HKC collector offline checks
+on:
+  pull_request:
+    branches: [development, main]
+    paths:
+      - 'collector/**'
+      - '.github/workflows/hkc-collector-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shadow-collector:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s collector -v
+      - run: python collector/hkc_collect.py --version
