@@ -65,3 +65,46 @@ Coverage: R2-01, R2-03/04/06/08/10/13/14/15 and R5-01/02/03/04 (quick view only)
 - Added event host and co-host pills with icons or initial fallback and organization-colored glow. Selecting a host switches the dialog to the profile with description and labeled links, plus a filter shortcut. Added a searchable organization card directory and preserved the original subscription destination. The legacy profile preparation dry run validated six organizations, five icon URLs and nine labeled links while excluding collector configuration. No real organization or event data was imported.
 - Corrected a desktop smoke-test observation: the initial calendar used an unbounded grid which prevented current-time scroll, and the jump-to date initially remained blank. The time grid now uses a bounded scrollable layout, resets to current Central hour minus one, and sets the date from the calendar API.
 - 19/19 local tests passed, plus a separately executed legacy profile preparation test; TypeScript and optimized build passed. A local headless-browser launch was blocked by a missing Chromium executable; interactive cloud-browser checks replace it for this milestone. Actual icon rendering with real legacy URLs, narrow-viewport device tests, full accessibility review, real import, permanent profile and event URLs, feeds, authentication and the worker remain pending.
+
+## Approved legacy public-data import — 2026-12-27
+
+Chip approved importing the existing public organization profiles and event
+history into the isolated protected development database, not private collection
+data or a public cutover. Current input was the public repository
+`docs/houston-kink-cal.ics` (blob `a24bf679e1eec89d341a512a05ab50c9b99300ff`) and
+`docs/sources.json` (blob `41bc415f09d7e517ecf847533009dcfd5f30eca0`); historical
+input was 946 combined ICS snapshots from the user's archive.
+
+- Prepared 133 canonical UID records and six occurrence exceptions (139 distinct
+  VEVENT identities); 32 masters + six exceptions came from the current feed.
+  Imported six organizations, five icon URLs, nine links, and 70 venue labels
+  based on the original location text. Preserved UID, recurrence identity,
+  RRULE/EXDATE, timestamps, status, sequence, text and safe original links.
+  Previous duplicate host attribution differed for one historical UID; the
+  latest unambiguous observation resolved it. Older same-UID versions were
+  deduplicated, not treated as independent events. No source authority,
+  automatic cancellations, private data, classifications, account records or
+  collection jobs were created.
+- 127 published catalog records (including past events); six archive-only
+  potentially upcoming records retained pending reconfirmation. The current
+  feed contained only Houston Gaymers and no occurrences from Dec 27 through
+  Mar 27, confirmed independently with dateutil recurrence expansion. Latest
+  current master occurrence date: Dec 26. This is a source coverage problem,
+  not an empty-calendar rendering failure. Do not fill the calendar with stale
+  future events or infer cancellation from omissions.
+- Ran the generated one-time import SQL on a disposable migrated PGlite catalog
+  with the original demo fixtures; counts, local-time recurrence expansion,
+  55 occurrences across six hosts Sept 1–Nov 30, zero omitted records, and
+  restricted reader permissions verified. Applied identical SQL atomically in
+  the confirmed Neon development project and verified counts: 133 imported,
+  127 visible in public view, six pending, six profiles, five icons, nine links,
+  six occurrence exceptions, zero collection sources, read-only projection
+  access true and raw event-table access false. Synthetic fixtures archived,
+  not deleted. No owner credential or actual payload in the repo.
+- Protected preview browser verified current range zero events, six real
+  organization profiles, six historical occurrences for Sep 13–19, actual
+  Houston Pup Weekend event detail → Bayou City Pups linktree → Facebook link,
+  with the original icon loading successfully. Real data is not a completed
+  collector or fully verified calendar launch. Other icon URLs, mobile
+  viewport, category assignment, pending event resolution, recurring exception
+  export, and seven-day reconciliation remain future work.

@@ -14,7 +14,7 @@ export default function Home() {
         <h1 id="hero-title">Houston Kink Calendar<span>.</span></h1>
         <p>Discover community events across Houston.</p>
       </section>
-      <aside className="demo-banner"><strong>Development preview</strong> — Sample events are fictional. The current public calendar and subscriptions remain on the original site.</aside>
+      <aside className="demo-banner"><strong>Development preview</strong> — Imported legacy calendar and organization data. Use the date selector to browse historical events. The existing live calendar and subscriptions remain on the original site.</aside>
       <Calendar/>
       <footer>Houston Kink Calendar <span>·</span> <a href={legacyUrl+"online_view.html"}>Original live calendar</a></footer>
     </main>

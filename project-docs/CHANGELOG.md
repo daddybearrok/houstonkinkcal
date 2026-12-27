@@ -13,3 +13,4 @@
 
 - Deployed protected development and preview environments, verified Neon readiness, then added a read-only published-event projection and working calendar slice with fictional fixtures. Public cutover and real event imports remain pending.
 - Restored the organization linktree feature and host/co-host interactions, directory cards, safe legacy profile preparation, subscription navigation and scroll behavior in the development calendar.
+- Approved development-only import of legacy public profiles and 946 calendar snapshots: 133 event/series records, six occurrence exceptions, six profiles and nine links; six archive-only future listings held pending. Existing public feed and collector untouched.

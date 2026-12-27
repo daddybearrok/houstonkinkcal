@@ -1,6 +1,6 @@
 # HKC web — development only
 
-This is a Next.js/TypeScript development calendar. It serves a non-indexable preview with a link to the existing live calendar. The protected Preview uses a dedicated read-only Neon connection and fictional sample events; no live sources, accounts, worker commands, analytics, or subscriptions are connected.
+This is a Next.js/TypeScript development calendar. It serves a non-indexable preview with a link to the existing live calendar. The protected Preview uses a dedicated read-only Neon connection and imported legacy public calendar data; no live sources, accounts, worker commands, analytics, or subscriptions are connected.
 
 Prerequisite: Node.js 20.9+ (tested with Node 24). From web/:
 
@@ -38,4 +38,28 @@ Run a local dry-run against the user-supplied legacy configuration:
 node scripts/prepare-legacy-organizations.mjs /path/to/sources.json
 ```
 
-It validates the profile fields (name, icon, color, description and labeled links), detects identity collisions and emits only counts; it does not import or expose event_sources. Real profiles will be imported during approved catalog migration. The separate `database/fixtures/organization-demo-links.sql` is only for the synthetic development catalog.
+It validates the profile fields (name, icon, color, description and labeled links), detects identity collisions and emits only counts; it does not import or expose event_sources. Real profiles were imported during the approved development catalog migration. The separate `database/fixtures/organization-demo-links.sql` is only for the synthetic development catalog.
+
+
+## One-time legacy calendar import (development only)
+
+The operator-only importer accepts a previously published ICS, an exported public
+organization configuration and a directory of timestamped combined ICS backups.
+It excludes collection/source credentials, accepts public VEVENT fields only,
+preserves UID, recurrence identity, sequence, local wall time and public links,
+and generates a private, transactional SQL file. It is not a live collector.
+It fails closed for unsupported dates, recurrence values, conflicting content,
+non-public events or unknown hosts. Historical snapshots are ordered by filename;
+current records take precedence. Missing future listings remain pending, not
+cancelled. Venue records retain the legacy location string without guessing an
+address. The SQL refuses a non-demo catalog and archives the recoverable
+fictional fixture rather than deleting it.
+
+```sh
+node scripts/import-legacy-catalog.mjs /path/to/sources.json /path/to/current.ics /path/to/ics_out 2026-12-27T00:00:00 /private/path/import.sql
+```
+
+Review the counts and run only against the separately verified development
+database. The importer is deliberately one-time; do not repeat it on an imported
+catalog. Keep the generated SQL and original files private; never commit them.
+See project-docs/FOUNDATION_VALIDATION.md for reconciliation evidence.
